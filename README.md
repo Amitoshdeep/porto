@@ -1,6 +1,6 @@
 # Porto
 
-[![Release](https://img.shields.io/github/v/release/Amitoshdeep/porto?include_prereleases&color=orange&logo=github)](https://github.com/YOUR_USERNAME/porto/releases)
+[![Release](https://img.shields.io/github/v/release/Amitoshdeep/porto?include_prereleases&color=orange&logo=github)](https://github.com/Amitoshdeep/porto/releases)
 
 
 A lightweight command-line utility for inspecting
