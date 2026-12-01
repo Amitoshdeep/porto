@@ -13,11 +13,11 @@ def list_ports():
   display_ports(scan_ports())
 
 @app.command()
-def inspect(port: int):
+def inspect(port: int = typer.Argument( ..., min = 1, max = 65535 )):
   display_ports(scan_ports(port), port)
 
 @app.command()
-def free(port: int):
+def free(port: int =typer.Argument( ..., min = 1, max = 65535 )):
     results = scan_ports(port)
 
     if not results:
