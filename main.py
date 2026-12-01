@@ -47,7 +47,13 @@ def scan_ports(port: int | None = None):
 
       seen.add( (con.laddr.port, con.pid) )
       table.add_row(str(con.laddr.port), str(con.pid), process_name)
-  console.print(table)
+
+  if table.row_count:
+    console.print(table)
+  elif port is not None:
+    console.print(f"[yellow]No listening TCP connections found on port {port}.[/yellow]")
+  else:
+    console.print("[yellow]No listening TCP connections found.[/yellow]")
 
 if __name__ == "__main__":
   app()
