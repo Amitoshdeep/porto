@@ -1,3 +1,4 @@
+import re
 import typer
 import psutil
 from rich.console import Console
@@ -17,7 +18,59 @@ def inspect(port: int):
 
 @app.command()
 def free(port: int):
-  pass
+    results = scan_ports(port)
+
+    if not results:
+        console.print(f"[yellow]No listening TCP connections found on port {port}.[/yellow]")
+        return
+
+    display_ports(results, port)
+
+    for row in results:
+        pid = row["pid"]
+
+        if pid is None or pid <= 4:
+            console.print("[red]Invalid or protected PID.[/red]")
+            continue
+
+        try:
+            process = psutil.Process(pid)
+            name = process.name()
+
+            # Conservative MVP: only allow common dev runtimes
+            allowed = re.fullmatch(
+                r"(python(?:3(?:\.\d+)?)?|node)(?:\.exe)?",
+                name.lower()
+            )
+
+            if not allowed:
+                console.print(f"[red]Refusing to terminate {name}.[/red]")
+                continue
+
+            if not typer.confirm(f"Terminate {name} (PID: {pid})?"):
+                continue
+
+            if not process.is_running() or not any(
+                con.laddr.port == port
+                and con.status == psutil.CONN_LISTEN
+                for con in process.net_connections(kind="tcp")
+            ):
+                console.print("[yellow]Process or port ownership changed.[/yellow]")
+                continue
+
+            process.terminate()
+            process.wait(timeout=3)
+
+            console.print(f"[green]Terminated {name} successfully.[/green]")
+
+        except psutil.NoSuchProcess:
+            console.print("[yellow]Process no longer exists.[/yellow]")
+
+        except psutil.AccessDenied:
+            console.print("[red]Permission denied.[/red]")
+
+        except psutil.TimeoutExpired:
+            console.print("[yellow]Process did not exit in time.[/yellow]")
 
 def scan_ports(port: int | None = None):
   seen = set()
