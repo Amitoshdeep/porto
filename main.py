@@ -7,19 +7,13 @@ console = Console()
 
 app = typer.Typer()
 
-table = Table(title="Listening TCP Ports")
-
-table.add_column("PORT", style="cyan")
-table.add_column("PID", style="magenta")
-table.add_column("Process", style="green")
-
 @app.command("list")
 def list_ports():
-  scan_ports()
+  display_ports(scan_ports())
 
 @app.command()
 def inspect(port: int):
-  scan_ports(port)
+  display_ports(scan_ports(port), port)
 
 @app.command()
 def free(port: int):
@@ -27,7 +21,9 @@ def free(port: int):
 
 def scan_ports(port: int | None = None):
   seen = set()
+  results = []
   connections = psutil.net_connections(kind="tcp")
+
   for con in connections:
     if con.status == psutil.CONN_LISTEN:
 
@@ -41,12 +37,32 @@ def scan_ports(port: int | None = None):
 
       if con.pid is not None:
         try:
-            process_name = psutil.Process(con.pid).name()
+          process_name = psutil.Process(con.pid).name()
         except (psutil.NoSuchProcess, psutil.AccessDenied):
-            pass
+          pass
 
-      seen.add( (con.laddr.port, con.pid) )
-      table.add_row(str(con.laddr.port), str(con.pid), process_name)
+      seen.add((con.laddr.port, con.pid))
+
+      results.append({
+        "port": con.laddr.port,
+        "pid": con.pid,
+        "name": process_name
+      })
+
+  return results
+
+def display_ports(results: list, port: int | None = None):
+  table = Table(title="Listening TCP Ports")
+  table.add_column("PORT", style="cyan")
+  table.add_column("PID", style="magenta")
+  table.add_column("Process", style="green")
+
+  for row in results:
+    table.add_row(
+      str(row["port"]),
+      str(row["pid"]),
+      row["name"]
+    )
 
   if table.row_count:
     console.print(table)
