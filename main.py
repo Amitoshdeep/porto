@@ -3,8 +3,6 @@ import psutil
 from rich.console import Console
 from rich.table import Table
 
-connections = psutil.net_connections(kind="tcp")
-
 console = Console()
 
 app = typer.Typer()
@@ -29,6 +27,7 @@ def free(port: int):
 
 def scan_ports(port: int | None = None):
   seen = set()
+  connections = psutil.net_connections(kind="tcp")
   for con in connections:
     if con.status == psutil.CONN_LISTEN:
 
